@@ -88,7 +88,10 @@ async function loadSlots() {
   const mins = it.reduce((a, i) => a + (i.mins || 30), 0);
   const j = await jget(`/api/slots?date=${B.date}&barber=${encodeURIComponent(B.barber)}&mins=${mins}`);
   if (!j.slots.includes(B.time)) B.time = '';
-  el.innerHTML = j.slots.length ? j.slots.map((t) => `<button type="button" class="slot ${B.time === t ? 'on' : ''}" data-time="${t}">${t}</button>`).join('') : '<p class="fine">مفيش مواعيد متاحة في اليوم ده. جرّب يوم تاني.</p>';
+  const openMin = (() => { const o = String(D.settings.openTime || '00:00').split(':'); return Number(o[0]) * 60 + Number(o[1] || 0); })();
+  const isLate = (t) => { const o = t.split(':'); return (Number(o[0]) * 60 + Number(o[1])) < openMin; };
+  const lateNote = j.slots.some(isLate) ? '<p class="fine">المواعيد اللي بعد 12 بالليل بتكون بعد منتصف الليل، يعني في أول اليوم اللي بعده.</p>' : '';
+  el.innerHTML = (j.slots.length ? j.slots.map((t) => `<button type="button" class="slot ${B.time === t ? 'on' : ''}" data-time="${t}">${t}</button>`).join('') : '<p class="fine">مفيش مواعيد متاحة في اليوم ده. جرّب يوم تاني.</p>') + lateNote;
 }
 function toggle(id) {
   B.items = B.items.includes(id) ? B.items.filter((x) => x !== id) : [...B.items, id];

@@ -98,6 +98,10 @@ const str = (v, max = 200) => String(v == null ? '' : v).trim().slice(0, max);
 const num = (v, d = 0) => { const n = Number(v); return Number.isFinite(n) && n >= 0 ? n : d; };
 const toMin = (t) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
 const fromMin = (m) => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+const addDays = (date, n) => { const d = new Date(date + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const crossesMidnight = () => toMin(db.settings.closeTime) <= toMin(db.settings.openTime);
+// business day starts at openTime: a time before opening (00:30) happens on the next calendar day
+const realDate = (date, time) => (crossesMidnight() && toMin(time) < toMin(db.settings.openTime) ? addDays(date, 1) : date);
 function normPhone(p) { return str(p, 30).replace(/[^\d+]/g, ''); }
 function validPhone(p) { return /^\+?\d{9,15}$/.test(p); }
 function cairoNow() {
@@ -132,14 +136,20 @@ function freeSlots(date, barberId, mins) {
   const s = db.settings, step = num(s.slotMinutes, 30) || 30;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return [];
   if ((s.closedDays || []).includes(dayOfWeek(date))) return [];
-  const open = toMin(s.openTime), close = toMin(s.closeTime), need = Math.max(mins || step, step);
+  const open = toMin(s.openTime), need = Math.max(mins || step, step);
+  let close = toMin(s.closeTime);
+  if (close <= open) close += 1440; // closing time crosses midnight
   const now = cairoNow();
   const out = [];
-  const busy = busySlots(date, barberId).map((b) => [toMin(b.time), toMin(b.time) + b.mins]);
+  const busy = busySlots(date, barberId).map((b) => {
+    let bt = toMin(b.time);
+    if (bt < open) bt += 1440; // a booking after midnight belongs to this business day
+    return [bt, bt + b.mins];
+  });
   for (let t = open; t + need <= close; t += step) {
     if (date < now.date || (date === now.date && t < now.min + 15)) continue;
     if (busy.some(([a, b]) => t < b && t + need > a)) continue;
-    out.push(fromMin(t));
+    out.push(fromMin(t % 1440));
   }
   return out;
 }
@@ -163,7 +173,9 @@ async function api(req, res, url) {
     if (barberId && barberId !== 'any') return send(res, 200, { slots: freeSlots(date, barberId, mins) });
     const set = new Set();
     barbers.forEach((b) => freeSlots(date, b.id, mins).forEach((t) => set.add(t)));
-    return send(res, 200, { slots: [...set].sort() });
+    const openM = toMin(db.settings.openTime);
+    const ord = (t) => { const m = toMin(t); return m < openM ? m + 1440 : m; };
+    return send(res, 200, { slots: [...set].sort((a, b) => ord(a) - ord(b)) });
   }
   if (p === '/api/book' && m === 'POST') {
     const b = await json(req);
@@ -252,7 +264,7 @@ async function api(req, res, url) {
   // ---- admin ----
   if (p === '/api/admin/all' && m === 'GET') {
     const { adminHash, adminSalt, ...s } = db.settings;
-    return send(res, 200, { settings: s, items: db.items, barbers: db.barbers, bookings: db.bookings.slice().sort((a, b) => (a.date + a.time < b.date + b.time ? 1 : -1)), queue: db.queue, paymobReady: payments.enabled() });
+    return send(res, 200, { settings: s, items: db.items, barbers: db.barbers, bookings: db.bookings.map((b) => ({ ...b, date: realDate(b.date, b.time) })).sort((a, b) => (a.date + a.time < b.date + b.time ? 1 : -1)), queue: db.queue, paymobReady: payments.enabled() });
   }
   if (p === '/api/admin/logout' && m === 'POST') { sessions.delete((req.headers.authorization || '').replace(/^Bearer\s+/i, '')); return send(res, 200, { ok: true }); }
   if (p === '/api/admin/password' && m === 'POST') {
@@ -359,7 +371,7 @@ async function api(req, res, url) {
   }
   return send(res, 404, { error: 'not found' });
 }
-function pubBooking(b) { return { ref: b.ref, date: b.date, time: b.time, barberName: b.barberName, total: b.total, items: b.items, payment: b.payment }; }
+function pubBooking(b) { return { ref: b.ref, date: realDate(b.date, b.time), time: b.time, barberName: b.barberName, total: b.total, items: b.items, payment: b.payment }; }
 
 // ---------------- static ----------------
 function serveFile(res, file, cache) {
