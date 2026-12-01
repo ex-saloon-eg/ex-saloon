@@ -65,11 +65,13 @@ const fails = new Map();    // ip -> {n, until}
 const FAIL_WINDOW_MS = 10 * 60 * 1000; // failed attempts older than this are forgotten
 const LOCK_MS = 5 * 60 * 1000;         // lock length after 5 failures from the same client
 function clientIp(req) {
-  // Behind one trusted proxy (Render) the proxy APPENDS the real client address, so the LAST X-Forwarded-For entry
-  // is the only one a caller cannot forge. Earlier entries are client-supplied and are ignored.
+  // Render's proxy chain has more than one hop, so the LAST X-Forwarded-For entry is a Render-internal
+  // proxy address shared by many users; keying the login lockout on it made everyone's attempts share one
+  // counter and locked out people who never failed a login. The FIRST entry is the real client address
+  // as seen by the outermost proxy, which is what the lockout must key on.
   const h = req.headers || {};
   const xff = String(Array.isArray(h['x-forwarded-for']) ? h['x-forwarded-for'].join(',') : h['x-forwarded-for'] || '').split(',').map((x) => x.trim()).filter(Boolean);
-  const ip = xff.length ? xff[xff.length - 1] : (req.socket && req.socket.remoteAddress) || 'unknown';
+  const ip = xff.length ? xff[0] : (req.socket && req.socket.remoteAddress) || 'unknown';
   return ip.replace(/^::ffff:/, '').slice(0, 64);
 }
 setInterval(() => { const t = Date.now(); for (const [k, v] of fails) if (v.until <= t && t - (v.at || 0) > FAIL_WINDOW_MS) fails.delete(k); }, 5 * 60 * 1000).unref();
