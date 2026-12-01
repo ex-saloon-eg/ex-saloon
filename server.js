@@ -61,6 +61,18 @@ const uid = (p) => p + '_' + crypto.randomBytes(5).toString('hex');
 // ---------------- auth ----------------
 const sessions = new Map(); // token -> expiry
 const fails = new Map();    // ip -> {n, until}
+// ---------------- real client IP (behind a proxy) + login lockout window ----------------
+const FAIL_WINDOW_MS = 10 * 60 * 1000; // failed attempts older than this are forgotten
+const LOCK_MS = 5 * 60 * 1000;         // lock length after 5 failures from the same client
+function clientIp(req) {
+  // Behind one trusted proxy (Render) the proxy APPENDS the real client address, so the LAST X-Forwarded-For entry
+  // is the only one a caller cannot forge. Earlier entries are client-supplied and are ignored.
+  const h = req.headers || {};
+  const xff = String(Array.isArray(h['x-forwarded-for']) ? h['x-forwarded-for'].join(',') : h['x-forwarded-for'] || '').split(',').map((x) => x.trim()).filter(Boolean);
+  const ip = xff.length ? xff[xff.length - 1] : (req.socket && req.socket.remoteAddress) || 'unknown';
+  return ip.replace(/^::ffff:/, '').slice(0, 64);
+}
+setInterval(() => { const t = Date.now(); for (const [k, v] of fails) if (v.until <= t && t - (v.at || 0) > FAIL_WINDOW_MS) fails.delete(k); }, 5 * 60 * 1000).unref();
 function hashPw(pw, salt) { return crypto.scryptSync(pw, salt, 32).toString('hex'); }
 function adminEnabled() { return !!(db.adminHash || cfg.ADMIN_PASSWORD); }
 function checkPassword(pw) {
@@ -198,7 +210,7 @@ function bookingsByPersonOnDate(name, phone, date) {
 // ---------------- API ----------------
 async function api(req, res, url) {
   const p = url.pathname, m = req.method;
-  const ip = req.socket.remoteAddress;
+  const ip = clientIp(req);
 
   // ---- public ----
   if (p === '/api/public' && m === 'GET') {
@@ -286,12 +298,12 @@ async function api(req, res, url) {
 
   // ---- admin login ----
   if (p === '/api/admin/login' && m === 'POST') {
-    const f = fails.get(ip) || { n: 0, until: 0 };
+    const f = fails.get(ip) || { n: 0, until: 0, at: 0 }; if (f.until <= Date.now() && Date.now() - (f.at || 0) > FAIL_WINDOW_MS) f.n = 0;
     if (f.until > Date.now()) return send(res, 429, { error: 'محاولات كتير. حاول بعد شوية.' });
     if (!adminEnabled()) return send(res, 503, { error: 'لوحة التحكم غير مفعّلة. اضبط متغير البيئة ADMIN_PASSWORD على الخادم.' });
     const b = await json(req);
     if (!str(b.password, 200) || !checkPassword(str(b.password, 200))) {
-      f.n++; if (f.n >= 5) { f.until = Date.now() + 10 * 60 * 1000; f.n = 0; } fails.set(ip, f);
+      f.n++; f.at = Date.now(); if (f.n >= 5) { f.until = Date.now() + LOCK_MS; f.n = 0; } fails.set(ip, f);
       return send(res, 401, { error: 'كلمة السر غير صحيحة.' });
     }
     fails.delete(ip);
