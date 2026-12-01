@@ -154,6 +154,33 @@ function freeSlots(date, barberId, mins) {
   return out;
 }
 
+// ---------------- owner alert (optional): WhatsApp via CallMeBot free API ----------------
+// Set CALLMEBOT_PHONE (owner's WhatsApp number with country code) and CALLMEBOT_APIKEY. If unset, nothing happens.
+const CMB_PHONE = process.env.CALLMEBOT_PHONE || '', CMB_KEY = process.env.CALLMEBOT_APIKEY || '';
+function notifyOwner(text) {
+  if (!CMB_PHONE || !CMB_KEY) return;
+  try {
+    const u = 'https://api.callmebot.com/whatsapp.php?phone=' + encodeURIComponent(CMB_PHONE) + '&text=' + encodeURIComponent(text) + '&apikey=' + encodeURIComponent(CMB_KEY);
+    fetch(u, { signal: AbortSignal.timeout(10000) }).then((r) => { if (!r.ok) console.error('owner alert failed: HTTP ' + r.status); }).catch((e) => console.error('owner alert failed: ' + e.message));
+  } catch (e) { console.error('owner alert failed: ' + e.message); }
+}
+const AR_DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+const AR_MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+// "الأربعاء 2 ديسمبر 2026" from the real calendar date. A time before opening time (after-midnight slot) belongs to the next calendar day.
+function dayLabel(date, time, openTime) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(date)); if (!m) return String(date);
+  const tm = (x) => { const [h, mi] = String(x).split(':').map(Number); return h * 60 + mi; };
+  const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], 12));
+  if (time && openTime && /^\d{2}:\d{2}$/.test(time) && /^\d{2}:\d{2}$/.test(openTime) && tm(time) < tm(openTime)) d.setUTCDate(d.getUTCDate() + 1);
+  return AR_DAYS[d.getUTCDay()] + ' ' + d.getUTCDate() + ' ' + AR_MONTHS[d.getUTCMonth()] + ' ' + d.getUTCFullYear();
+}
+function alertBooking(bk) {
+  notifyOwner('حجز جديد ' + bk.ref + '\nالخدمة: ' + bk.items.map((i) => i.name).join(' + ') + '\nالتاريخ: ' + dayLabel(bk.date, bk.time, db.settings.openTime) + '\nالميعاد: ' + bk.time + '\nالحلاق: ' + bk.barberName + '\nالعميل: ' + bk.name + '\nالموبايل: ' + bk.phone + (bk.payMethod === 'card' ? '\n(دفع بالكارت: في انتظار تأكيد الدفع)' : ''));
+}
+function alertQueue(q) {
+  notifyOwner('عميل جديد في قائمة الانتظار\nالاسم: ' + q.name + '\nالموبايل: ' + q.phone + (q.service ? '\nالخدمة: ' + q.service : ''));
+}
+
 // ---------------- API ----------------
 async function api(req, res, url) {
   const p = url.pathname, m = req.method;
@@ -207,11 +234,11 @@ async function api(req, res, url) {
       try {
         const r = await payments.createCheckout(bk, db.settings);
         bk.payment.gatewayOrder = r.orderId;
-        db.bookings.push(bk); save();
+        db.bookings.push(bk); save(); alertBooking(bk);
         return send(res, 200, { ok: true, booking: pubBooking(bk), checkoutUrl: r.url });
       } catch (e) { return send(res, 502, { error: 'تعذر فتح صفحة الدفع الآن. اختار طريقة دفع تانية.' }); }
     }
-    db.bookings.push(bk); save();
+    db.bookings.push(bk); save(); alertBooking(bk);
     return send(res, 200, { ok: true, booking: pubBooking(bk) });
   }
   if (p === '/api/booking/reference' && m === 'POST') { // client adds transfer reference to a deposit booking
@@ -229,7 +256,7 @@ async function api(req, res, url) {
     if (db.queue.some((q) => q.phone === phone && ['waiting', 'serving'].includes(q.status))) return send(res, 409, { error: 'انت مسجل بالفعل في قائمة الانتظار.' });
     const item = db.items.find((i) => i.id === b.itemId);
     const q = { id: uid('q'), createdAt: new Date().toISOString(), name, phone, service: item ? item.name : str(b.service, 80), status: 'waiting', source: 'web' };
-    db.queue.push(q); save();
+    db.queue.push(q); save(); alertQueue(q);
     const pos = db.queue.filter((x) => x.status === 'waiting').length;
     return send(res, 200, { ok: true, position: pos, estimatedMinutes: pos * num(db.settings.minutesPerClient, 25) });
   }

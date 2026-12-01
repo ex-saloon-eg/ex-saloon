@@ -38,6 +38,16 @@ function renderQueue() {
   $('#liveText').textContent = q.open ? (q.waiting ? `${q.waiting.toLocaleString('ar-EG')} في الانتظار الآن` : 'مفيش انتظار الآن، الصالون فاضي') : 'الصالون مقفول حاليا';
   $('#qForm button').disabled = !q.open;
 }
+const AR_DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+const AR_MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+// "الأربعاء 2 ديسمبر 2026" from the real calendar date. A time before opening time (after-midnight slot) belongs to the next calendar day.
+function dayLabel(date, time, openTime) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(date)); if (!m) return String(date);
+  const tm = (x) => { const [h, mi] = String(x).split(':').map(Number); return h * 60 + mi; };
+  const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], 12));
+  if (time && openTime && /^\d{2}:\d{2}$/.test(time) && /^\d{2}:\d{2}$/.test(openTime) && tm(time) < tm(openTime)) d.setUTCDate(d.getUTCDate() + 1);
+  return AR_DAYS[d.getUTCDay()] + ' ' + d.getUTCDate() + ' ' + AR_MONTHS[d.getUTCMonth()] + ' ' + d.getUTCFullYear();
+}
 function waLink(text) { return `https://wa.me/${D.settings.whatsapp}?text=${encodeURIComponent(text)}`; }
 function mono(name) { const w = String(name || '').trim().split(/\s+/).filter(Boolean); const ch = (w.length > 1 ? w[w.length - 1] : (w[0] || '')).replace(/^ال/, '')[0]; return ch || 'eX'; }
 function renderStatic() {
@@ -94,13 +104,14 @@ async function loadSlots() {
   const nowC = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date());
   const todayC = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date());
   const all = [];
-  if (!isNaN(open) && !isNaN(close)) for (let t = open; t + need <= close; t += step) {
+  let closeEff = close;
+  if (!isNaN(open) && !isNaN(close)) { if (closeEff <= open) closeEff += 1440; for (let t = open; t + need <= closeEff; t += step) {
     if (B.date < todayC || (B.date === todayC && t < tm(nowC) + 15)) continue;
-    all.push(String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'));
-  }
-  j.slots.forEach((t) => { if (!all.includes(t)) all.push(t); });
-  all.sort();
-  el.innerHTML = all.length ? all.map((t) => j.slots.includes(t) ? `<button type="button" class="slot ${B.time === t ? 'on' : ''}" data-time="${t}">${t}</button>` : `<button type="button" class="slot taken" disabled aria-label="${t} محجوز">${t}<small>محجوز</small></button>`).join('') + (j.slots.length ? '' : '<p class="fine">كل المواعيد محجوزة في اليوم ده. جرّب يوم تاني.</p>') : '<p class="fine">مفيش مواعيد متاحة في اليوم ده. جرّب يوم تاني.</p>';
+    all.push(t);
+  } }
+  j.slots.forEach((t) => { const v = tm(t); const ext = (!isNaN(open) && v < open) ? v + 1440 : v; if (!all.includes(ext)) all.push(ext); });
+  all.sort((a, b) => a - b);
+  el.innerHTML = all.length ? all.map((t0) => { const tt = t0 % 1440; const t = String(Math.floor(tt / 60)).padStart(2, '0') + ':' + String(tt % 60).padStart(2, '0'); return j.slots.includes(t) ? `<button type="button" class="slot ${B.time === t ? 'on' : ''}" data-time="${t}">${t}</button>` : `<button type="button" class="slot taken" disabled aria-label="${t} محجوز">${t}<small>محجوز</small></button>`; }).join('') + (j.slots.length ? '' : '<p class="fine">كل المواعيد محجوزة في اليوم ده. جرّب يوم تاني.</p>') : '<p class="fine">مفيش مواعيد متاحة في اليوم ده. جرّب يوم تاني.</p>';
 }
 function toggle(id) {
   B.items = B.items.includes(id) ? B.items.filter((x) => x !== id) : [...B.items, id];
@@ -138,9 +149,9 @@ $('#bForm').addEventListener('submit', async (e) => {
     if (p.method === 'deposit') extra = `<p>العربون المطلوب: <b style="color:var(--gold2)">${EGP(p.amountDue)} ج.م</b></p><p>${esc(D.payments.find((x) => x.id === 'deposit').note)}</p>
       <input id="refIn" placeholder="رقم عملية التحويل (اختياري)" dir="ltr"><button class="cta" id="refGo">إرسال رقم العملية</button><p class="msg" id="refMsg"></p>`;
     else extra = b.total > 0 ? `<p>الدفع عند الوصول: ${EGP(b.total)} ج.م</p>` : '<p>السعر يتحدد في الصالون والدفع عند الوصول.</p>';
-    const waText = `أهلا eX SALOON، أنا حجزت من الموقع.\nالاسم: ${f.name.value.trim()}\nكود الحجز: ${b.ref}\nالخدمة: ${b.items.map((i) => i.name).join(' + ')}\nالتاريخ: ${b.date}\nالميعاد: ${b.time}${b.barberName ? '\nالحلاق: ' + b.barberName : ''}`;
+    const waText = `أهلا eX SALOON، أنا حجزت من الموقع.\nالاسم: ${f.name.value.trim()}\nكود الحجز: ${b.ref}\nالخدمة: ${b.items.map((i) => i.name).join(' + ')}\nالتاريخ: ${dayLabel(b.date, b.time, D.settings.openTime)}\nالميعاد: ${b.time}${b.barberName ? '\nالحلاق: ' + b.barberName : ''}`;
     const waBtn = `<a class="cta" style="display:block;margin:.8rem 0;text-align:center" target="_blank" rel="noopener" href="https://wa.me/${esc(D.settings.whatsapp || '201007404888')}?text=${encodeURIComponent(waText)}">ابعت تأكيد الحجز على واتساب</a>`;
-    modal(`<h3>تم تسجيل حجزك ✓</h3><div class="ref">${esc(b.ref)}</div><p>${esc(b.items.map((i) => i.name).join(' + '))}</p><p>${esc(b.date)} - ${esc(b.time)} مع ${esc(b.barberName)}</p>${extra}${waBtn}<p class="fine">الحجز بيتأكد من الصالون. احتفظ بكود الحجز.</p><button class="ghost" style="margin-top:.6rem;background:none;cursor:pointer;font-family:inherit" data-close>تمام</button>`);
+    modal(`<h3>تم تسجيل حجزك ✓</h3><div class="ref">${esc(b.ref)}</div><p>${esc(b.items.map((i) => i.name).join(' + '))}</p><p>${esc(dayLabel(b.date, b.time, D.settings.openTime))} - ${esc(b.time)} مع ${esc(b.barberName)}</p>${extra}${waBtn}<p class="fine">الحجز بيتأكد من الصالون. احتفظ بكود الحجز.</p><button class="ghost" style="margin-top:.6rem;background:none;cursor:pointer;font-family:inherit" data-close>تمام</button>`);
     if ($('#refGo')) $('#refGo').onclick = async () => { try { await jpost('/api/booking/reference', { ref: b.ref, phone: f.phone.value, reference: $('#refIn').value }); $('#refMsg').textContent = 'تم الإرسال، هنراجع التحويل ونأكد لك.'; } catch (er) { $('#refMsg').textContent = er.message; } };
     B.items = []; B.time = ''; f.reset(); renderMenu(); renderBook();
   } catch (er) { fail(er.message); loadSlots(); }
