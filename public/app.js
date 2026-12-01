@@ -88,10 +88,19 @@ async function loadSlots() {
   const mins = it.reduce((a, i) => a + (i.mins || 30), 0);
   const j = await jget(`/api/slots?date=${B.date}&barber=${encodeURIComponent(B.barber)}&mins=${mins}`);
   if (!j.slots.includes(B.time)) B.time = '';
-  const openMin = (() => { const o = String(D.settings.openTime || '00:00').split(':'); return Number(o[0]) * 60 + Number(o[1] || 0); })();
-  const isLate = (t) => { const o = t.split(':'); return (Number(o[0]) * 60 + Number(o[1])) < openMin; };
-  const lateNote = j.slots.some(isLate) ? '<p class="fine">المواعيد اللي بعد 12 بالليل بتكون بعد منتصف الليل، يعني في أول اليوم اللي بعده.</p>' : '';
-  el.innerHTML = (j.slots.length ? j.slots.map((t) => `<button type="button" class="slot ${B.time === t ? 'on' : ''}" data-time="${t}">${t}</button>`).join('') : '<p class="fine">مفيش مواعيد متاحة في اليوم ده. جرّب يوم تاني.</p>') + lateNote;
+  // full grid of the day: free slots are selectable, the rest that are not simply past/outside hours show as taken
+  const s = D.settings, step = Math.max(10, Number(s.slotMinutes) || 30), tm = (x) => { const [h, m] = String(x).split(':').map(Number); return h * 60 + m; };
+  const open = tm(s.openTime), close = tm(s.closeTime), need = Math.max(mins || step, step);
+  const nowC = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date());
+  const todayC = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date());
+  const all = [];
+  if (!isNaN(open) && !isNaN(close)) for (let t = open; t + need <= close; t += step) {
+    if (B.date < todayC || (B.date === todayC && t < tm(nowC) + 15)) continue;
+    all.push(String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'));
+  }
+  j.slots.forEach((t) => { if (!all.includes(t)) all.push(t); });
+  all.sort();
+  el.innerHTML = all.length ? all.map((t) => j.slots.includes(t) ? `<button type="button" class="slot ${B.time === t ? 'on' : ''}" data-time="${t}">${t}</button>` : `<button type="button" class="slot taken" disabled aria-label="${t} محجوز">${t}<small>محجوز</small></button>`).join('') + (j.slots.length ? '' : '<p class="fine">كل المواعيد محجوزة في اليوم ده. جرّب يوم تاني.</p>') : '<p class="fine">مفيش مواعيد متاحة في اليوم ده. جرّب يوم تاني.</p>';
 }
 function toggle(id) {
   B.items = B.items.includes(id) ? B.items.filter((x) => x !== id) : [...B.items, id];
@@ -129,7 +138,9 @@ $('#bForm').addEventListener('submit', async (e) => {
     if (p.method === 'deposit') extra = `<p>العربون المطلوب: <b style="color:var(--gold2)">${EGP(p.amountDue)} ج.م</b></p><p>${esc(D.payments.find((x) => x.id === 'deposit').note)}</p>
       <input id="refIn" placeholder="رقم عملية التحويل (اختياري)" dir="ltr"><button class="cta" id="refGo">إرسال رقم العملية</button><p class="msg" id="refMsg"></p>`;
     else extra = b.total > 0 ? `<p>الدفع عند الوصول: ${EGP(b.total)} ج.م</p>` : '<p>السعر يتحدد في الصالون والدفع عند الوصول.</p>';
-    modal(`<h3>تم تسجيل حجزك ✓</h3><div class="ref">${esc(b.ref)}</div><p>${esc(b.items.map((i) => i.name).join(' + '))}</p><p>${esc(b.date)} - ${esc(b.time)} مع ${esc(b.barberName)}</p>${extra}<p class="fine">الحجز بيتأكد من الصالون. احتفظ بكود الحجز.</p><button class="ghost" style="margin-top:.6rem;background:none;cursor:pointer;font-family:inherit" data-close>تمام</button>`);
+    const waText = `أهلا eX SALOON، أنا حجزت من الموقع.\nالاسم: ${f.name.value.trim()}\nكود الحجز: ${b.ref}\nالخدمة: ${b.items.map((i) => i.name).join(' + ')}\nالتاريخ: ${b.date}\nالميعاد: ${b.time}${b.barberName ? '\nالحلاق: ' + b.barberName : ''}`;
+    const waBtn = `<a class="cta" style="display:block;margin:.8rem 0;text-align:center" target="_blank" rel="noopener" href="https://wa.me/${esc(D.settings.whatsapp || '201007404888')}?text=${encodeURIComponent(waText)}">ابعت تأكيد الحجز على واتساب</a>`;
+    modal(`<h3>تم تسجيل حجزك ✓</h3><div class="ref">${esc(b.ref)}</div><p>${esc(b.items.map((i) => i.name).join(' + '))}</p><p>${esc(b.date)} - ${esc(b.time)} مع ${esc(b.barberName)}</p>${extra}${waBtn}<p class="fine">الحجز بيتأكد من الصالون. احتفظ بكود الحجز.</p><button class="ghost" style="margin-top:.6rem;background:none;cursor:pointer;font-family:inherit" data-close>تمام</button>`);
     if ($('#refGo')) $('#refGo').onclick = async () => { try { await jpost('/api/booking/reference', { ref: b.ref, phone: f.phone.value, reference: $('#refIn').value }); $('#refMsg').textContent = 'تم الإرسال، هنراجع التحويل ونأكد لك.'; } catch (er) { $('#refMsg').textContent = er.message; } };
     B.items = []; B.time = ''; f.reset(); renderMenu(); renderBook();
   } catch (er) { fail(er.message); loadSlots(); }

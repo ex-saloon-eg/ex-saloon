@@ -171,3 +171,5 @@ html,body{max-width:100%}
 /* hero with real photo */
 .hero-bg{background:linear-gradient(180deg,rgba(7,7,7,.55),rgba(7,7,7,.92) 88%),url(/img/gallery/g083.jpg) center 22%/cover;filter:saturate(1.06);animation:kb 32s ease-in-out infinite alternate}
 @keyframes kb{from{transform:scale(1.02)}to{transform:scale(1.12)}}
+
+.slot.taken{background:#0a0a0a;color:#6b6558;border-style:dashed;cursor:not-allowed;text-decoration:line-through;display:flex;flex-direction:column;align-items:center;line-height:1.15}.slot.taken small{font-size:.62rem;text-decoration:none;color:#8a7a52}
