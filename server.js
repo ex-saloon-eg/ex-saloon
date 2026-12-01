@@ -181,6 +181,20 @@ function alertQueue(q) {
   notifyOwner('عميل جديد في قائمة الانتظار\nالاسم: ' + q.name + '\nالموبايل: ' + q.phone + (q.service ? '\nالخدمة: ' + q.service : ''));
 }
 
+// ---------------- limit: same person (name + phone) max 2 bookings per appointment date ----------------
+const MAX_BOOKINGS_PER_PERSON_PER_DAY = 2;
+function canonPhone(p) {
+  let d = String(p == null ? '' : p).replace(/[\u0660-\u0669]/g, (c) => String(c.charCodeAt(0) - 0x660)).replace(/[\u06f0-\u06f9]/g, (c) => String(c.charCodeAt(0) - 0x6f0)).replace(/\D/g, '');
+  if (d.startsWith('0020')) d = d.slice(2);        // 0020 10... -> 20 10...
+  else if (d.startsWith('0')) d = '20' + d.slice(1); // 010... -> 2010...
+  return d;
+}
+function canonName(n) { return String(n == null ? '' : n).replace(/\s+/g, ' ').trim().toLowerCase(); }
+function bookingsByPersonOnDate(name, phone, date) {
+  const cn = canonName(name), cp = canonPhone(phone);
+  return db.bookings.filter((x) => x.date === date && x.status !== 'cancelled' && canonName(x.name) === cn && canonPhone(x.phone) === cp).length;
+}
+
 // ---------------- API ----------------
 async function api(req, res, url) {
   const p = url.pathname, m = req.method;
@@ -212,6 +226,7 @@ async function api(req, res, url) {
     if (name.length < 2) return send(res, 400, { error: 'اكتب اسمك.' });
     if (!validPhone(phone)) return send(res, 400, { error: 'رقم الموبايل غير صحيح.' });
     const date = str(b.date, 10), time = str(b.time, 5);
+    if (bookingsByPersonOnDate(name, phone, date) >= MAX_BOOKINGS_PER_PERSON_PER_DAY) return send(res, 409, { error: 'انت حاجز قبل كده في اليوم ده. مسموح بحجزين فقط في اليوم للشخص الواحد، ولو محتاج تعديل كلم الصالون.' });
     if (!freeSlots(date, 'x', mins).length && !db.barbers.length) return send(res, 400, { error: 'لا يوجد حلاقين متاحين.' });
     let barberId = str(b.barberId, 40);
     const barbers = db.barbers.filter((x) => x.active);
