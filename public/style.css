@@ -174,4 +174,4 @@ html,body{max-width:100%}
 
 .slot.taken{background:#0a0a0a;color:#6b6558;border-style:dashed;cursor:not-allowed;text-decoration:line-through;display:flex;flex-direction:column;align-items:center;line-height:1.15}.slot.taken small{font-size:.62rem;text-decoration:none;color:#8a7a52}
 
-.mapbox{max-width:900px;margin:1.5rem auto 0;padding:0 1rem}.mapbox iframe{width:100%;height:320px;border:1px solid var(--line);border-radius:18px;display:block;filter:none}.mapbox .cta{display:block;margin:.8rem 0 0;text-align:center}
+.mapbox{max-width:900px;margin:1.5rem auto 0;padding:0 1rem}.mapbox .cta{display:block;margin:.8rem 0 0;text-align:center}
