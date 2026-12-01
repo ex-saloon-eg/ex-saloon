@@ -1,6 +1,7 @@
 (() => {
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ph = (s) => esc(s).replace(/(?:\+\s?20|0020)?\s*0?10\s*0?7404888/g, '<bdi dir="ltr" style="unicode-bidi:isolate;direction:ltr;display:inline-block">01007404888</bdi>');
 const EGP = (n) => Number(n).toLocaleString('ar-EG');
 const PR = (n) => (Number(n) > 0 ? `${EGP(n)}<small>ج.م</small>` : '<small style="font-size:.85rem;color:var(--gold)">السعر يتحدد في الصالون</small>');
 const CATS = [['hair', 'قصات الشعر'], ['beard', 'الدقن'], ['service', 'خدمات الحلاقة'], ['package', 'الباقات']];
@@ -53,7 +54,7 @@ function mono(name) { const w = String(name || '').trim().split(/\s+/).filter(Bo
 function renderStatic() {
   const s = D.settings;
   $('#tagline').textContent = s.tagline; $('#heroTitle').textContent = s.heroTitle; $('#heroText').textContent = s.heroText;
-  $('#cPhone').href = 'tel:' + s.phone.replace(/\s/g, ''); $('#cPhoneTxt').textContent = s.phone;
+  $('#cPhone').href = 'tel:' + s.phone.replace(/\s/g, ''); $('#cPhoneTxt').innerHTML = ph(s.phone); if (s.mapUrl && /^https:\/\//.test(s.mapUrl) && $('#mapBtn')) $('#mapBtn').href = s.mapUrl;
   $('#cWa').href = waLink('أهلا eX SALOON'); $('#waFab').href = waLink('أهلا eX SALOON');
   $('#cAddr').textContent = s.address;
   if (s.mapUrl && /^https:\/\//.test(s.mapUrl)) { $('#cAddr').outerHTML = `<a id="cAddr" href="${esc(s.mapUrl)}" target="_blank" rel="noopener"><b>${esc(s.address)}</b></a>`; }
@@ -89,7 +90,7 @@ function summary() {
   $('#bSum').innerHTML = it.length ? `${it.map((i) => esc(i.name)).join(' + ')}<br>${total > 0 ? `الإجمالي: <b class="t">${EGP(total)} ج.م</b>` : 'السعر يتحدد في الصالون'}` : 'اختار خدمة لعرض الإجمالي';
   const ok = D.payments.filter((p) => total > 0 || p.id === 'arrival');
   if (!ok.some((p) => p.id === B.pay)) B.pay = (ok[0] || {}).id || '';
-  $('#bPays').innerHTML = ok.map((p) => `<label class="pay ${B.pay === p.id ? 'on' : ''}"><input type="radio" name="pay" value="${esc(p.id)}" ${B.pay === p.id ? 'checked' : ''}><div><b>${esc(p.label)}</b><span>${esc(p.note)}</span></div></label>`).join('');
+  $('#bPays').innerHTML = ok.map((p) => `<label class="pay ${B.pay === p.id ? 'on' : ''}"><input type="radio" name="pay" value="${esc(p.id)}" ${B.pay === p.id ? 'checked' : ''}><div><b>${esc(p.label)}</b><span>${ph(p.note)}</span></div></label>`).join('');
   $('#bPick').style.display = it.length ? 'none' : '';
 }
 async function loadSlots() {
@@ -146,7 +147,7 @@ $('#bForm').addEventListener('submit', async (e) => {
     if (j.checkoutUrl) { location.href = j.checkoutUrl; return; }
     const b = j.booking, p = b.payment;
     let extra = '';
-    if (p.method === 'deposit') extra = `<p>العربون المطلوب: <b style="color:var(--gold2)">${EGP(p.amountDue)} ج.م</b></p><p>${esc(D.payments.find((x) => x.id === 'deposit').note)}</p>
+    if (p.method === 'deposit') extra = `<p>العربون المطلوب: <b style="color:var(--gold2)">${EGP(p.amountDue)} ج.م</b></p><p>${ph(D.payments.find((x) => x.id === 'deposit').note)}</p>
       <input id="refIn" placeholder="رقم عملية التحويل (اختياري)" dir="ltr"><button class="cta" id="refGo">إرسال رقم العملية</button><p class="msg" id="refMsg"></p>`;
     else extra = b.total > 0 ? `<p>الدفع عند الوصول: ${EGP(b.total)} ج.م</p>` : '<p>السعر يتحدد في الصالون والدفع عند الوصول.</p>';
     const waText = `أهلا eX SALOON، أنا حجزت من الموقع.\nالاسم: ${f.name.value.trim()}\nكود الحجز: ${b.ref}\nالخدمة: ${b.items.map((i) => i.name).join(' + ')}\nالتاريخ: ${dayLabel(b.date, b.time, D.settings.openTime)}\nالميعاد: ${b.time}${b.barberName ? '\nالحلاق: ' + b.barberName : ''}`;
