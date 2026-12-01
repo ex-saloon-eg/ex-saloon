@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>لوحة التحكم | eX SALOON</title><meta name="robots" content="noindex">
+<link rel="icon" href="/img/favicon.png"><link rel="stylesheet" href="/fonts/fonts.css"><link rel="stylesheet" href="/style.css">
+<style>
+body{padding-bottom:3rem}
+.login{min-height:100svh;display:grid;place-items:center;padding:1rem}
+.lbox{width:100%;max-width:380px;text-align:center;display:grid;gap:.8rem;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:2rem 1.4rem}
+.lbox img{width:140px;margin:0 auto;border-radius:50%;-webkit-mask-image:radial-gradient(circle,#000 54%,transparent 71%);mask-image:radial-gradient(circle,#000 54%,transparent 71%)}
+.bar{position:sticky;top:0;z-index:20;background:rgba(7,7,7,.95);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.bar-in{max-width:1150px;margin:auto;display:flex;align-items:center;gap:.8rem;padding:.6rem 1rem}
+.bar-in b{font-family:'Cormorant Garamond',serif;color:var(--gold2);letter-spacing:.12em;font-size:1.2rem;direction:ltr}
+.bar-in .sp{flex:1}
+.tabs2{max-width:1150px;margin:auto;display:flex;gap:.4rem;overflow-x:auto;padding:0 1rem .6rem;scrollbar-width:none}
+.tabs2 button{flex:none;background:none;border:0;border-bottom:2px solid transparent;color:var(--mute);padding:.5rem .9rem;font-family:inherit;font-size:.98rem;cursor:pointer}
+.tabs2 button.on{color:var(--gold2);border-color:var(--gold)}
+.tabs2 .badge{background:var(--gold);color:#111;border-radius:99px;padding:0 .45rem;font-size:.75rem;margin-inline-start:.3rem;font-weight:700}
+.wrap{max-width:1150px;margin:1.2rem auto;padding:0 1rem}
+.tbl{display:grid;gap:.7rem}
+.r{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:.9rem 1rem;display:grid;gap:.5rem}
+.r .top2{display:flex;justify-content:space-between;gap:.6rem;flex-wrap:wrap;align-items:center}
+.r b{color:var(--gold2)}
+.tag{display:inline-block;border-radius:99px;padding:.05rem .65rem;font-size:.78rem;border:1px solid var(--line);color:var(--mute)}
+.tag.pending,.tag.awaiting_payment,.tag.reported,.tag.waiting{color:#f0c060;border-color:#6b5420}
+.tag.confirmed,.tag.paid,.tag.serving{color:var(--ok);border-color:#285a3a}
+.tag.cancelled,.tag.noshow,.tag.left{color:var(--red);border-color:#6b2a25}
+.acts{display:flex;gap:.4rem;flex-wrap:wrap}
+.b2{background:#0c0c0c;border:1px solid var(--line);color:var(--text);border-radius:9px;padding:.3rem .8rem;font-family:inherit;font-size:.85rem;cursor:pointer}
+.b2:hover{border-color:var(--gold)}.b2.red{color:var(--red)}.b2.gold{background:var(--gg);color:#1a1405;border-color:transparent;font-weight:700}
+.toolbar{display:flex;gap:.6rem;flex-wrap:wrap;margin-bottom:1rem;align-items:center}
+.toolbar select,.toolbar input{width:auto;min-width:140px;padding:.5rem .8rem}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:.9rem}
+.it{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.it img{width:100%;height:120px;object-fit:cover}
+.it .x{padding:.7rem .8rem;display:grid;gap:.3rem}.it.off{opacity:.5}
+.form{display:grid;gap:.6rem;text-align:start}.form label{font-size:.82rem;color:var(--mute);display:grid;gap:.2rem}
+.form .g2{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
+.thumbs{display:flex;gap:.4rem;overflow-x:auto;padding:.3rem 0}.thumbs img{height:54px;width:72px;object-fit:cover;border-radius:8px;border:2px solid transparent;cursor:pointer;flex:none}.thumbs img.on{border-color:var(--gold)}
+.mbox{max-width:560px;text-align:start}
+.upbtn{display:grid;gap:.2rem;justify-items:center;text-align:center;border:2px dashed var(--gold);border-radius:16px;padding:1.1rem;cursor:pointer;background:rgba(212,175,90,.07);color:var(--gold2)}.upbtn:hover{background:rgba(212,175,90,.14)}.upbtn span{font-size:1.8rem}.upbtn small{color:var(--mute)}
+.set{display:grid;gap:1rem;max-width:720px}
+.set h3{color:var(--gold2);margin-top:1rem}
+.chk{display:flex;gap:.6rem;align-items:center}.chk input{width:auto}
+.days7{display:flex;gap:.5rem;flex-wrap:wrap}
+.toast{position:fixed;inset:auto 1rem 1rem 1rem;max-width:380px;margin-inline:auto;background:#1c1708;border:1px solid var(--gold);padding:.7rem 1rem;border-radius:12px;text-align:center;z-index:200}
+.stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.7rem;margin-bottom:1rem}
+.stat div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:.8rem 1rem}.stat b{display:block;font-size:1.7rem;color:var(--gold2)}.stat small{color:var(--mute)}
+</style></head>
+<body>
+<div id="app"></div>
+<div class="modal" id="modal" hidden><div class="mbox" id="mbox"></div></div>
+<script>
+(() => {
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const CAT = { hair: 'قصات الشعر', beard: 'الدقن', service: 'خدمات', package: 'باقات', scissors: 'مقصات', clippers: 'ماكينات' };
+const ST = { pending: 'جديد', confirmed: 'مؤكد', done: 'تم', cancelled: 'ملغي', noshow: 'لم يحضر' };
+const PS = { pay_on_arrival: 'دفع عند الوصول', awaiting_payment: 'في انتظار العربون', reported: 'العميل أرسل التحويل', paid: 'مدفوع', refunded: 'مسترد' };
+const QS = { waiting: 'منتظر', serving: 'جاري خدمته', done: 'خلص', left: 'مشي' };
+let T = localStorage.getItem('ex_admin'), A = null, tab = 'bookings', cat = 'all', bf = 'active';
+function toast(m) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = m; document.body.appendChild(d); setTimeout(() => d.remove(), 2600); }
+async function api(method, url, body) {
+  const r = await fetch(url, { method, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + T }, body: body ? JSON.stringify(body) : undefined });
+  if (r.status === 401 && url !== '/api/admin/login') { T = null; localStorage.removeItem('ex_admin'); showLogin(); throw new Error('انتهت الجلسة'); }
+  const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'خطأ'); return j;
+}
+function showLogin() {
+  $('#app').innerHTML = `<div class="login"><form class="lbox" id="lf"><img src="/img/logo.jpg" alt=""><h2 style="font-family:'Reem Kufi'">لوحة التحكم</h2><input type="password" id="pw" placeholder="كلمة السر" autocomplete="current-password" autofocus><button class="cta">دخول</button><p class="msg err" id="lm"></p></form></div>`;
+  $('#lf').onsubmit = async (e) => { e.preventDefault(); try { const j = await api('POST', '/api/admin/login', { password: $('#pw').value }); T = j.token; localStorage.setItem('ex_admin', T); load(); } catch (er) { $('#lm').textContent = er.message; } };
+}
+async function load() { try { A = await api('GET', '/api/admin/all'); render(); } catch (e) { if (T) toast(e.message); } }
+function render() {
+  const nb = A.bookings.filter((b) => b.status === 'pending').length, nq = A.queue.filter((q) => q.status === 'waiting').length;
+  $('#app').innerHTML = `<div class="bar"><div class="bar-in"><img src="/img/favicon.png" width="34" height="34" style="border-radius:50%"><b>eX SALOON</b><span class="sp"></span><a class="b2" href="/" target="_blank">الموقع</a><button class="b2" id="out">خروج</button></div>
+  <div class="tabs2">${[['bookings', 'الحجوزات', nb], ['queue', 'قائمة الانتظار', nq], ['items', 'القائمة والأسعار'], ['barbers', 'الحلاقين'], ['settings', 'الإعدادات']].map(([k, l, n]) => `<button data-t="${k}" class="${tab === k ? 'on' : ''}">${l}${n ? `<span class="badge">${n}</span>` : ''}</button>`).join('')}</div></div><div class="wrap" id="view"></div>`;
+  $('#out').onclick = async () => { try { await api('POST', '/api/admin/logout'); } catch (e) {} T = null; localStorage.removeItem('ex_admin'); showLogin(); };
+  document.querySelectorAll('[data-t]').forEach((b) => (b.onclick = () => { tab = b.dataset.t; render(); }));
+  ({ bookings: vBookings, queue: vQueue, items: vItems, barbers: vBarbers, settings: vSettings })[tab]();
+}
+const money = (n) => (Number(n) > 0 ? Number(n).toLocaleString('ar-EG') + ' ج.م' : 'السعر يتحدد في الصالون');
+function vBookings() {
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
+  let list = A.bookings.filter((b) => bf === 'all' || (bf === 'active' ? ['pending', 'confirmed'].includes(b.status) : bf === 'today' ? b.date === today : b.status === bf));
+  list = list.slice().sort((a, b) => (a.date + a.time > b.date + b.time ? 1 : -1));
+  $('#view').innerHTML = `<div class="stat"><div><b>${A.bookings.filter((b) => b.date === today && !['cancelled', 'noshow'].includes(b.status)).length}</b><small>حجوزات اليوم</small></div><div><b>${A.bookings.filter((b) => b.status === 'pending').length}</b><small>جديدة تحتاج تأكيد</small></div><div><b>${A.bookings.filter((b) => b.payment.status === 'reported').length}</b><small>تحويلات تحتاج مراجعة</small></div></div>
+  <div class="toolbar"><select id="bf">${[['active', 'النشطة'], ['today', 'اليوم'], ['all', 'الكل'], ['done', 'المنتهية'], ['cancelled', 'الملغية']].map(([k, l]) => `<option value="${k}" ${bf === k ? 'selected' : ''}>${l}</option>`).join('')}</select><button class="b2 gold" id="nb">+ حجز يدوي</button></div>
+  <div class="tbl">${list.map((b) => `<div class="r"><div class="top2"><div><b>${esc(b.date)} ${esc(b.time)}</b> · ${esc(b.name)} · <a dir="ltr" href="tel:${esc(b.phone)}">${esc(b.phone)}</a></div><div><span class="tag ${b.status}">${ST[b.status]}</span> <span class="tag ${b.payment.status}">${PS[b.payment.status]}</span></div></div>
+  <div>${esc(b.items.map((i) => i.name).join(' + '))} · ${money(b.total)} · الحلاق: ${esc(b.barberName)} · كود ${esc(b.ref)}${b.payment.deposit ? ` · عربون ${money(b.payment.deposit)}` : ''}${b.payment.reference ? ` · عملية: <span dir="ltr">${esc(b.payment.reference)}</span>` : ''}${b.notes ? `<br><small style="color:var(--mute)">ملاحظة: ${esc(b.notes)}</small>` : ''}</div>
+  <div class="acts">${b.status === 'pending' ? `<button class="b2 gold" data-bs="${b.id}|confirmed">تأكيد</button>` : ''}${['pending', 'confirmed'].includes(b.status) ? `<button class="b2" data-bs="${b.id}|done">تمت الخدمة</button><button class="b2" data-bs="${b.id}|noshow">لم يحضر</button><button class="b2 red" data-bs="${b.id}|cancelled">إلغاء</button>` : ''}${['awaiting_payment', 'reported'].includes(b.payment.status) ? `<button class="b2 gold" data-bp="${b.id}|paid">تم استلام العربون</button>` : ''}<button class="b2 red" data-bd="${b.id}">حذف</button></div></div>`).join('') || '<p class="fine">لا توجد حجوزات.</p>'}</div>`;
+  $('#bf').onchange = (e) => { bf = e.target.value; vBookings(); };
+  $('#nb').onclick = manualBooking;
+  document.querySelectorAll('[data-bs]').forEach((x) => (x.onclick = async () => { const [id, s] = x.dataset.bs.split('|'); await api('PATCH', '/api/admin/bookings/' + id, { status: s }); load(); }));
+  document.querySelectorAll('[data-bp]').forEach((x) => (x.onclick = async () => { const [id, s] = x.dataset.bp.split('|'); await api('PATCH', '/api/admin/bookings/' + id, { paymentStatus: s, status: 'confirmed' }); load(); }));
+  document.querySelectorAll('[data-bd]').forEach((x) => (x.onclick = async () => { if (confirm('حذف الحجز نهائيا؟')) { await api('DELETE', '/api/admin/bookings/' + x.dataset.bd); load(); } }));
+}
+function manualBooking() {
+  const svc = A.items.filter((i) => ['hair', 'beard', 'service', 'package'].includes(i.cat));
+  modal(`<h3>حجز يدوي</h3><form class="form" id="mf"><label>الاسم<input name="name" required></label><label>الموبايل<input name="phone" inputmode="tel"></label>
+  <label>الخدمة<select name="item">${svc.map((i) => `<option value="${i.id}">${esc(i.name)} - ${i.price}</option>`).join('')}</select></label>
+  <div class="g2"><label>التاريخ<input type="date" name="date" required></label><label>الساعة<input type="time" name="time" required></label></div>
+  <label>الحلاق<select name="barber">${A.barbers.map((b) => `<option value="${b.id}">${esc(b.name)}</option>`).join('')}</select></label><button class="cta">حفظ</button> <button type="button" class="b2" data-x>إلغاء</button><p class="msg err" id="mm"></p></form>`);
+  $('#mf').onsubmit = async (e) => { e.preventDefault(); const f = e.target; try { await api('POST', '/api/admin/bookings', { name: f.name.value, phone: f.phone.value, items: [f.item.value], date: f.date.value, time: f.time.value, barberId: f.barber.value }); close(); load(); } catch (er) { $('#mm').textContent = er.message; } };
+}
+function vQueue() {
+  const w = A.queue.filter((q) => ['waiting', 'serving'].includes(q.status)), old = A.queue.length - w.length;
+  $('#view').innerHTML = `<div class="stat"><div><b>${A.queue.filter((q) => q.status === 'waiting').length}</b><small>في الانتظار (الرقم المعروض في الموقع)</small></div><div><b>${A.queue.filter((q) => q.status === 'serving').length}</b><small>يتم خدمتهم</small></div></div>
+  <form class="toolbar" id="qa"><input name="name" placeholder="اسم العميل (حضر بدون حجز)" required><input name="service" placeholder="الخدمة"><button class="b2 gold">+ أضف للدور</button>${old ? `<button type="button" class="b2" id="qc">مسح المنتهي (${old})</button>` : ''}</form>
+  <div class="tbl">${w.map((q, i) => `<div class="r"><div class="top2"><div><b>#${i + 1}</b> ${esc(q.name)} ${q.phone ? `· <span dir="ltr">${esc(q.phone)}</span>` : ''} ${q.service ? '· ' + esc(q.service) : ''}</div><span class="tag ${q.status}">${QS[q.status]}</span></div>
+  <div class="acts">${q.status === 'waiting' ? `<button class="b2 gold" data-qs="${q.id}|serving">ابدأ الخدمة</button>` : ''}<button class="b2" data-qs="${q.id}|done">خلص</button><button class="b2" data-qs="${q.id}|left">مشي</button><button class="b2 red" data-qd="${q.id}">حذف</button></div></div>`).join('') || '<p class="fine">مفيش حد في الانتظار.</p>'}</div>`;
+  $('#qa').onsubmit = async (e) => { e.preventDefault(); await api('POST', '/api/admin/queue', { name: e.target.name.value, service: e.target.service.value }); load(); };
+  if ($('#qc')) $('#qc').onclick = async () => { await api('DELETE', '/api/admin/queue/done'); load(); };
+  document.querySelectorAll('[data-qs]').forEach((x) => (x.onclick = async () => { const [id, s] = x.dataset.qs.split('|'); await api('PATCH', '/api/admin/queue/' + id, { status: s }); load(); }));
+  document.querySelectorAll('[data-qd]').forEach((x) => (x.onclick = async () => { await api('DELETE', '/api/admin/queue/' + x.dataset.qd); load(); }));
+}
+function vItems() {
+  const list = A.items.filter((i) => cat === 'all' || i.cat === cat);
+  $('#view').innerHTML = `<div class="toolbar"><select id="cf"><option value="all">كل الأقسام (${A.items.length})</option>${Object.entries(CAT).map(([k, l]) => `<option value="${k}" ${cat === k ? 'selected' : ''}>${l} (${A.items.filter((i) => i.cat === k).length})</option>`).join('')}</select><button class="b2 gold" id="ni">+ إضافة جديد</button></div>
+  <div class="items">${list.map((i) => `<div class="it ${i.active ? '' : 'off'}"><img src="${esc(i.image)}" alt="" style="object-position:${esc(i.focus)}"><div class="x"><b>${esc(i.name)}</b><small style="color:var(--mute)">${CAT[i.cat]} · ${money(i.price)}${i.active ? '' : ' · مخفي'}</small><div class="acts"><button class="b2 gold" data-ip="${i.id}">📷 تغيير الصورة</button><button class="b2" data-ie="${i.id}">تعديل</button><button class="b2 red" data-id="${i.id}">حذف</button></div></div></div>`).join('')}</div>`;
+  $('#cf').onchange = (e) => { cat = e.target.value; vItems(); };
+  $('#ni').onclick = () => itemForm(null);
+  document.querySelectorAll('[data-ip]').forEach((x) => (x.onclick = () => quickPhoto(x.dataset.ip)));
+  document.querySelectorAll('[data-ie]').forEach((x) => (x.onclick = () => itemForm(A.items.find((i) => i.id === x.dataset.ie))));
+  document.querySelectorAll('[data-id]').forEach((x) => (x.onclick = async () => { if (confirm('حذف نهائي؟')) { await api('DELETE', '/api/admin/items/' + x.dataset.id); load(); } }));
+}
+function library() { return [...new Set([...A.items.map((i) => i.image), ...A.barbers.map((b) => b.image)].filter(Boolean))]; }
+function imgPicker(cur) {
+  return `<label>الصورة
+  <label class="upbtn" for="up"><span>📷</span><b>ارفع صورتك من الموبايل أو الكمبيوتر</b><small>JPG / PNG / WEBP — تُضغط تلقائيا للحجم المناسب</small></label>
+  <input type="file" id="up" accept="image/jpeg,image/png,image/webp" hidden>
+  <small style="color:var(--mute)">أو اختار من الصور الموجودة:</small>
+  <div class="thumbs" id="th">${library().map((u) => `<img src="${esc(u)}" data-u="${esc(u)}" class="${u === cur ? 'on' : ''}">`).join('')}</div><input type="hidden" name="image" value="${esc(cur || '')}"><button type="button" class="b2" data-noimg style="justify-self:start">بدون صورة</button></label>`;
+}
+async function prepImage(file) {
+  // downscale big phone photos before upload so the hosted data store stays small
+  const url = URL.createObjectURL(file);
+  try {
+    const im = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+    const MAX = 1400;
+    let { width: w, height: h } = im;
+    if (Math.max(w, h) <= MAX && file.size < 900000) return file; // small enough as-is
+    const k = Math.min(1, MAX / Math.max(w, h));
+    w = Math.round(w * k); h = Math.round(h * k);
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    cv.getContext('2d').drawImage(im, 0, 0, w, h);
+    return await new Promise((res) => cv.toBlob(res, 'image/jpeg', 0.85));
+  } finally { URL.revokeObjectURL(url); }
+}
+function wirePicker(f) {
+  const set = (u) => { f.image.value = u; document.querySelectorAll('#th img').forEach((x) => x.classList.toggle('on', x.dataset.u === u)); };
+  $('#th').onclick = (e) => { if (e.target.dataset.u) set(e.target.dataset.u); };
+  f.querySelector('[data-noimg]').onclick = () => set('');
+  $('#up').onchange = async (e) => {
+    const file = e.target.files[0]; if (!file) return;
+    const body = await prepImage(file); if (!body) return toast('تعذر تجهيز الصورة');
+    const r = await fetch('/api/admin/upload', { method: 'POST', headers: { Authorization: 'Bearer ' + T }, body });
+    const j = await r.json(); if (!r.ok) return toast(j.error);
+    const im = document.createElement('img'); im.src = j.url; im.dataset.u = j.url; $('#th').prepend(im); set(j.url); toast('تم رفع الصورة');
+  };
+}
+function quickPhoto(id) {
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/jpeg,image/png,image/webp';
+  inp.onchange = async () => {
+    const file = inp.files[0]; if (!file) return;
+    const body = await prepImage(file); if (!body) return toast('تعذر تجهيز الصورة');
+    const r = await fetch('/api/admin/upload', { method: 'POST', headers: { Authorization: 'Bearer ' + T }, body }); const j = await r.json();
+    if (!r.ok) return toast(j.error);
+    await api('PUT', '/api/admin/items/' + id, { image: j.url, focus: '50% 50%' }); toast('تم تغيير الصورة'); load();
+  };
+  inp.click();
+}
+function itemForm(it) {
+  const o = it || { cat: cat === 'all' ? 'hair' : cat, name: '', en: '', desc: '', price: 0, mins: 30, image: '/img/cut1.jpg', focus: '50% 50%', active: true };
+  modal(`<h3>${it ? 'تعديل' : 'إضافة'}</h3><form class="form" id="if"><label>القسم<select name="cat">${Object.entries(CAT).map(([k, l]) => `<option value="${k}" ${o.cat === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+  <div class="g2"><label>الاسم بالعربي<input name="name" value="${esc(o.name)}" required></label><label>الاسم بالإنجليزي<input name="en" value="${esc(o.en)}" dir="ltr"></label></div>
+  <label>الوصف<textarea name="desc" rows="2">${esc(o.desc)}</textarea></label>
+  <div class="g2"><label>السعر (ج.م) - 0 = يتحدد في الصالون<input type="number" min="0" name="price" value="${o.price}"></label><label>المدة بالدقائق (0 للمنتجات)<input type="number" min="0" name="mins" value="${o.mins}"></label></div>
+  ${imgPicker(o.image)}<label>موضع الصورة داخل الإطار<select name="focus">${['50% 50%', '50% 20%', '50% 80%', '20% 50%', '80% 50%'].map((v, k) => `<option value="${v}" ${o.focus === v ? 'selected' : ''}>${['وسط', 'الأعلى', 'الأسفل', 'اليسار', 'اليمين'][k]}</option>`).join('')}</select></label>
+  <label class="chk"><input type="checkbox" name="active" ${o.active ? 'checked' : ''}> ظاهر في الموقع</label><div><button class="cta">حفظ</button> <button type="button" class="b2" data-x>إلغاء</button></div><p class="msg err" id="fm"></p></form>`);
+  const f = $('#if'); wirePicker(f);
+  f.onsubmit = async (e) => { e.preventDefault(); const body = { cat: f.cat.value, name: f.name.value, en: f.en.value, desc: f.desc.value, price: f.price.value, mins: f.mins.value, image: f.image.value, focus: f.focus.value, active: f.active.checked }; try { await api(it ? 'PUT' : 'POST', '/api/admin/items' + (it ? '/' + it.id : ''), body); close(); toast('تم الحفظ'); load(); } catch (er) { $('#fm').textContent = er.message; } };
+}
+function vBarbers() {
+  $('#view').innerHTML = `<div class="toolbar"><button class="b2 gold" id="nbb">+ إضافة حلاق</button></div><div class="items">${A.barbers.map((b) => `<div class="it ${b.active ? '' : 'off'}">${b.image ? `<img src="${esc(b.image)}" alt="" style="object-position:${esc(b.focus)}">` : '<div style="height:120px;display:grid;place-items:center;font-size:2.4rem;color:var(--gold)">' + 'eX' + '</div>'}<div class="x"><b>${esc(b.name)}</b><small style="color:var(--mute)">${esc(b.title)}</small><div class="acts"><button class="b2" data-be="${b.id}">تعديل</button><button class="b2 red" data-bd2="${b.id}">حذف</button></div></div></div>`).join('')}</div>`;
+  $('#nbb').onclick = () => barberForm(null);
+  document.querySelectorAll('[data-be]').forEach((x) => (x.onclick = () => barberForm(A.barbers.find((b) => b.id === x.dataset.be))));
+  document.querySelectorAll('[data-bd2]').forEach((x) => (x.onclick = async () => { if (confirm('حذف الحلاق؟')) { await api('DELETE', '/api/admin/barbers/' + x.dataset.bd2); load(); } }));
+}
+function barberForm(b) {
+  const o = b || { name: '', title: '', image: '', focus: '50% 40%', active: true };
+  modal(`<h3>${b ? 'تعديل حلاق' : 'إضافة حلاق'}</h3><form class="form" id="bf2"><label>الاسم<input name="name" value="${esc(o.name)}" required></label><label>التخصص<input name="title" value="${esc(o.title)}"></label>${imgPicker(o.image)}<label class="chk"><input type="checkbox" name="active" ${o.active ? 'checked' : ''}> متاح للحجز</label><div><button class="cta">حفظ</button> <button type="button" class="b2" data-x>إلغاء</button></div><p class="msg err" id="fm"></p></form>`);
+  const f = $('#bf2'); wirePicker(f);
+  f.onsubmit = async (e) => { e.preventDefault(); try { await api(b ? 'PUT' : 'POST', '/api/admin/barbers' + (b ? '/' + b.id : ''), { name: f.name.value, title: f.title.value, image: f.image.value, active: f.active.checked, focus: o.focus }); close(); load(); } catch (er) { $('#fm').textContent = er.message; } };
+}
+function vSettings() {
+  const s = A.settings, dn = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+  const tx = (k, l, ltr) => `<label>${l}<input name="${k}" value="${esc(s[k])}" ${ltr ? 'dir="ltr"' : ''}></label>`;
+  $('#view').innerHTML = `<form class="form set" id="sf"><h3 style="margin-top:0">بيانات الصالون</h3>${tx('name', 'الاسم')}${tx('tagline', 'الشعار النصي')}${tx('phone', 'رقم الهاتف', 1)}${tx('whatsapp', 'رقم واتساب بالصيغة الدولية بدون + (مثال 201007404888)', 1)}${tx('address', 'العنوان')}${tx('mapUrl', 'رابط الموقع على خرائط جوجل', 1)}${tx('heroTitle', 'عنوان الصفحة الرئيسية')}<label>وصف الصفحة الرئيسية<textarea name="heroText" rows="2">${esc(s.heroText)}</textarea></label>
+  <h3>المواعيد</h3><div class="g2"><label>يفتح<input type="time" name="openTime" value="${s.openTime}"></label><label>يقفل<input type="time" name="closeTime" value="${s.closeTime}"></label></div><div class="g2"><label>مدة الفترة (دقيقة)<input type="number" name="slotMinutes" value="${s.slotMinutes}"></label><label>متوسط وقت العميل (لحساب الانتظار)<input type="number" name="minutesPerClient" value="${s.minutesPerClient}"></label></div>
+  <label>أيام الإجازة<div class="days7">${dn.map((d, k) => `<label class="chk"><input type="checkbox" name="cd" value="${k}" ${s.closedDays.includes(k) ? 'checked' : ''}> ${d}</label>`).join('')}</div></label>
+  <label class="chk"><input type="checkbox" name="queueOpen" ${s.queueOpen ? 'checked' : ''}> قائمة الانتظار مفتوحة</label>
+  <h3>الدفع</h3><label class="chk"><input type="checkbox" name="payOnArrival" ${s.payOnArrival ? 'checked' : ''}> الدفع عند الوصول</label><label class="chk"><input type="checkbox" name="depositEnabled" ${s.depositEnabled ? 'checked' : ''}> عربون بالتحويل (إنستا باي / فودافون كاش)</label><label>نسبة العربون %<input type="number" name="depositPercent" value="${s.depositPercent}"></label><label>تعليمات التحويل<textarea name="depositInstructions" rows="2">${esc(s.depositInstructions)}</textarea></label>
+  <p class="fine" style="text-align:start">الدفع بالكارت أونلاين: ${A.paymobReady ? '<b style="color:var(--ok)">مفعّل (Paymob)</b>' : 'غير مفعّل. أضف مفاتيح Paymob في ملف config.js ليظهر.'}</p>
+  <button class="cta">حفظ الإعدادات</button></form>
+  <form class="form set" id="pf"><h3>تغيير كلمة السر</h3><label>الحالية<input type="password" name="cur" autocomplete="current-password"></label><label>الجديدة (8 حروف على الأقل)<input type="password" name="nw" autocomplete="new-password"></label><button class="b2 gold">تغيير</button></form>`;
+  $('#sf').onsubmit = async (e) => { e.preventDefault(); const f = e.target, g = (k) => f[k].value; const b = {}; ['name', 'tagline', 'phone', 'whatsapp', 'address', 'mapUrl', 'heroTitle', 'heroText', 'openTime', 'closeTime', 'slotMinutes', 'minutesPerClient', 'depositPercent', 'depositInstructions'].forEach((k) => (b[k] = g(k)));
+    ['queueOpen', 'payOnArrival', 'depositEnabled'].forEach((k) => (b[k] = f[k].checked)); b.closedDays = [...f.querySelectorAll('[name=cd]:checked')].map((x) => Number(x.value));
+    try { await api('PUT', '/api/admin/settings', b); toast('تم الحفظ'); load(); } catch (er) { toast(er.message); } };
+  $('#pf').onsubmit = async (e) => { e.preventDefault(); try { await api('POST', '/api/admin/password', { current: e.target.cur.value, next: e.target.nw.value }); toast('تم تغيير كلمة السر'); e.target.reset(); } catch (er) { toast(er.message); } };
+}
+function modal(h) { $('#mbox').innerHTML = h; $('#modal').hidden = false; }
+function close() { $('#modal').hidden = true; }
+document.addEventListener('click', (e) => { if (e.target.dataset.x !== undefined || e.target.id === 'modal') close(); });
+T ? load() : showLogin();
+})();
+</script></body></html>

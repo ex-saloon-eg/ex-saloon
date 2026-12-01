@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>eX SALOON | حلاقة رجالية فاخرة</title>
+<meta name="description" content="eX SALOON - صالون حلاقة رجالي فاخر. قصات شعر ودقن، حلاقة بالموس، حجز موعد أونلاين.">
+<meta name="theme-color" content="#0a0a0a">
+<link rel="icon" href="/img/favicon.png">
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="top" id="top">
+  <a class="brand" href="#home" aria-label="eX SALOON">
+    <span class="mark"><img src="/img/logo.jpg" alt=""></span>
+    <span class="wm"><b>eX</b> SALOON</span>
+  </a>
+  <nav id="nav">
+    <a href="#menu">القائمة</a><a href="#gallery" id="navGal">المعرض</a><a href="#tools" id="navTools">المقصات والماكينات</a><a href="#queue">الانتظار</a><a href="#book">احجز</a><a href="#team">الحلاقين</a><a href="#contact">تواصل</a>
+  </nav>
+  <a class="cta small" href="#book">احجز موعدك</a>
+  <button class="burger" id="burger" aria-label="القائمة"><i></i><i></i></button>
+</header>
+
+<main>
+<section class="hero" id="home">
+  <div class="hero-bg"></div>
+  <div class="hero-in">
+    <div class="logo-wrap"><img src="/img/logo.jpg" alt="eX SALOON" class="logo-big"></div>
+    <p class="eyebrow" id="tagline">حلاقة رجالية فاخرة</p>
+    <h1 id="heroTitle">فن الحلاقة .. على أصوله</h1>
+    <p class="lead" id="heroText"></p>
+    <div class="hero-actions">
+      <a class="cta" href="#book">احجز موعد</a>
+      <a class="ghost" href="#gallery">شوف الشغل</a>
+    </div>
+    <div class="live" id="liveBadge"><span class="dot"></span><span id="liveText">...</span></div>
+  </div>
+</section>
+
+<section class="sec" id="menu">
+  <div class="head rv"><p class="eyebrow">الخدمات والأسعار</p><h2>قصات وخدمات بمستوى مختلف</h2><div class="rule"></div></div>
+  <div class="tabs" id="tabs"></div>
+  <div class="grid" id="grid"></div>
+</section>
+
+<section class="sec" id="gallery">
+  <div class="head rv"><p class="eyebrow">معرض الأعمال</p><h2>شغلنا يتكلم عننا</h2><div class="rule"></div></div>
+  <div class="gal" id="galGrid"></div>
+</section>
+
+<section class="sec dark" id="tools">
+  <div class="head rv"><p class="eyebrow">أدوات الحلاقة</p><h2>المقصات والماكينات</h2><div class="rule"></div></div>
+  <div class="tabs" id="toolTabs"></div>
+  <div class="grid" id="toolGrid"></div>
+  <p class="fine">للطلب أو الاستفسار اضغط "اطلب" وهنكمل معاك على واتساب.</p>
+</section>
+
+<section class="sec queue" id="queue">
+  <div class="qbox rv">
+    <div>
+      <p class="eyebrow">دلوقتي في الصالون</p>
+      <h2>العملاء في الانتظار</h2>
+      <div class="qnum" id="qNum">0</div>
+      <p class="qest" id="qEst"></p>
+    </div>
+    <form id="qForm" class="qform">
+      <h3>سجّل نفسك في الدور</h3>
+      <input name="name" placeholder="الاسم" required autocomplete="name">
+      <input name="phone" placeholder="رقم الموبايل" inputmode="tel" required autocomplete="tel">
+      <select name="itemId" id="qItem"><option value="">الخدمة (اختياري)</option></select>
+      <button class="cta" type="submit">انضم لقائمة الانتظار</button>
+      <p class="msg" id="qMsg"></p>
+    </form>
+  </div>
+</section>
+
+<section class="sec" id="book">
+  <div class="head rv"><p class="eyebrow">الحجز</p><h2>احجز موعدك في دقيقة</h2><div class="rule"></div></div>
+  <form id="bForm" class="bform" novalidate>
+    <div class="step"><span class="n">1</span><h3>اختار الخدمات</h3>
+      <div class="chips" id="bChips"></div>
+      <p class="fine" id="bPick">اضغط "احجز" على أي خدمة من القائمة أو اختار من هنا.</p>
+    </div>
+    <div class="step"><span class="n">2</span><h3>اختار الحلاق</h3><div class="chips" id="bBarbers"></div></div>
+    <div class="step"><span class="n">3</span><h3>اليوم والميعاد</h3>
+      <div class="days" id="bDays"></div>
+      <div class="slots" id="bSlots"><p class="fine">اختار الخدمات واليوم لعرض المواعيد.</p></div>
+    </div>
+    <div class="step"><span class="n">4</span><h3>بياناتك</h3>
+      <div class="two"><input name="name" placeholder="الاسم" required autocomplete="name"><input name="phone" placeholder="رقم الموبايل" inputmode="tel" required autocomplete="tel"></div>
+      <textarea name="notes" placeholder="ملاحظات (اختياري)" rows="2"></textarea>
+    </div>
+    <div class="step"><span class="n">5</span><h3>طريقة الدفع</h3><div class="pays" id="bPays"></div></div>
+    <div class="sum"><div id="bSum">اختار خدمة لعرض الإجمالي</div><button class="cta" type="submit" id="bGo">تأكيد الحجز</button></div>
+    <p class="msg" id="bMsg"></p>
+  </form>
+</section>
+
+<section class="sec dark" id="team">
+  <div class="head rv"><p class="eyebrow">فريق العمل</p><h2>أيادي خبيرة</h2><div class="rule"></div></div>
+  <div class="team" id="team-grid"></div>
+</section>
+
+<section class="sec" id="contact">
+  <div class="head rv"><p class="eyebrow">تواصل معانا</p><h2>مستنيينك</h2><div class="rule"></div></div>
+  <div class="contact">
+    <a class="ccard" id="cPhone" href="#"><small>اتصل</small><b dir="ltr" id="cPhoneTxt"></b></a>
+    <a class="ccard" id="cWa" href="#" target="_blank" rel="noopener"><small>واتساب</small><b>ابعتلنا رسالة</b></a>
+    <div class="ccard"><small>العنوان</small><b id="cAddr"></b></div>
+    <div class="ccard"><small>مواعيد العمل</small><b id="cHours"></b></div>
+  </div>
+</section>
+</main>
+
+<div class="lb" id="lb" hidden role="dialog" aria-label="معرض الصور">
+  <button class="lb-x" id="lbX" aria-label="إغلاق">✕</button>
+  <button class="lb-nav lb-prev" id="lbPrev" aria-label="السابق">❯</button>
+  <div class="lb-stage"><img id="lbImg" alt=""></div>
+  <button class="lb-nav lb-next" id="lbNext" aria-label="التالي">❮</button>
+  <div class="lb-count" id="lbCount"></div>
+</div>
+<footer>
+  <img src="/img/logo.jpg" alt="" class="flogo">
+  <p>© <span id="year"></span> eX SALOON. جميع الحقوق محفوظة.</p>
+  <details class="credits"><summary>حقوق الصور</summary><ul id="credits"></ul></details>
+</footer>
+
+<div class="modal" id="modal" hidden><div class="mbox" id="mbox"></div></div>
+<a class="wa-fab" id="waFab" href="#" target="_blank" rel="noopener" aria-label="واتساب">WhatsApp</a>
+<script src="/gallery.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>
